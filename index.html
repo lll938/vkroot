@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIAR系列伺服电机控制</title>
+    <link rel="stylesheet" type="text/css" href="index.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="server.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-content">
+                <img src="logo.png" alt="SIAR Logo">
+                <div class="header-text">
+                    <h1> SIAR系列伺服电机控制系统</h1>
+                    <div class="connection-status">
+                        <span class="status-indicator"></span>
+                        <span id="statusText">状态：已断开</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+        
+        <div class="main-content">
+            <!-- 左侧状态面板 -->
+            <div class="status-panel">
+                <!-- 设备连接区域 -->
+                <div class="section connection-controls">
+                    <h2 class="section-title"><i class="fas fa-plug"></i> 设备连接</h2>
+                    
+                    <div class="control-group">
+                        <label for="baudRate">波特率设置</label>
+                        <select id="baudRate">
+                            <option value="1000000">1,000,000 bps</option>
+                            <option value="2000000">2,000,000 bps</option>
+                            <option value="115200">115,200 bps</option>
+                            <option value="57600">57,600 bps</option>
+                            <option value="9600">9,600 bps</option>
+                        </select>
+                    </div>
+                    
+                    <div class="button-group">
+                        <button class="button" id="connectBtn"><i class="fas fa-link"></i> 连接</button>
+                        <button class="button secondary" id="disconnectBtn" disabled><i class="fas fa-unlink"></i> 断开</button>
+                    </div>
+                </div>
+                
+                <!-- 设备状态区域 -->
+                <div class="section">
+                    <h2 class="section-title"><i class="fas fa-chart-bar"></i> 设备状态</h2>
+                    
+                    <div class="status-grid">
+                        <div class="status-card">
+                            <h3><i class="fas fa-microchip"></i> 设备型号</h3>
+                            <div class="status-value" id="modelValue">未知</div>
+                        </div>
+                        
+                        <div class="status-card">
+                            <h3><i class="fas fa-code-branch"></i> 固件版本</h3>
+                            <div class="status-value" id="firmwareValue">未知</div>
+                        </div>
+                        
+                        <div class="status-card">
+                            <h3><i class="fas fa-cog"></i> 当前模式</h3>
+                            <div class="status-value" id="modeValue">未知</div>
+                        </div>
+                        
+                        <div class="status-card">
+                            <h3><i class="fas fa-arrows-alt-h"></i> 当前位置</h3>
+                            <div class="status-value" id="positionValue">0 <span class="status-unit">脉冲</span></div>
+                        </div>
+                        
+                        <div class="status-card">
+                            <h3><i class="fas fa-tachometer-alt"></i> 当前速度</h3>
+                            <div class="status-value" id="velocityValue">0 <span class="status-unit">RPM</span></div>
+                        </div>
+                        
+                        <div class="status-card">
+                            <h3><i class="fas fa-bolt"></i> 当前电流</h3>
+                            <div class="status-value" id="currentValue">0 <span class="status-unit">mA</span></div>
+                        </div>
+                        
+                        <div class="status-card">
+                            <h3><i class="fas fa-thermometer-half"></i> 电机温度</h3>
+                            <div class="status-value" id="temperatureValue">0 <span class="status-unit">°C</span></div>
+                        </div>
+                        
+                        <div class="status-card">
+                            <h3><i class="fas fa-battery-three-quarters"></i> 电压</h3>
+                            <div class="status-value" id="voltageValue">0 <span class="status-unit">V</span></div>
+                        </div>
+                        
+                        <div class="status-card">
+                            <h3><i class="fas fa-exclamation-triangle"></i> 错误状态</h3>
+                            <div class="status-value" id="errorValue">正常</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 右侧控制面板 -->
+            <div class="control-panel">
+                <!-- 扫描设备区域 -->
+                <div class="section">
+                    <h2 class="section-title"><i class="fas fa-search"></i> 扫描设备</h2>
+                    
+                    <div class="scan-inputs">
+                        <div class="control-group">
+                            <label for="startId">起始ID</label>
+                            <input type="number" id="startId" value="1" min="1" max="252">
+                        </div>
+                        
+                        <div class="control-group">
+                            <label for="endId">结束ID</label>
+                            <input type="number" id="endId" value="15" min="1" max="252">
+                        </div>
+                    </div>
+                    
+                    <!-- 在扫描设备区域的按钮组中，启用停止扫描按钮 -->
+                    <div class="button-group">
+                        <button class="button" id="scanBtn" disabled><i class="fas fa-satellite-dish"></i> 开始扫描</button>
+                        <button class="button secondary" id="stopScanBtn" disabled><i class="fas fa-stop"></i> 停止扫描</button>
+                    </div>
+                    
+                    <div class="scan-result" id="scanResult">
+                        暂无扫描结果...
+                    </div>
+                </div>
+                
+                <!-- 设备选择区域 -->
+                <div class="section device-selector">
+                    <h2 class="section-title"><i class="fas fa-microchip"></i> 选择监控设备</h2>
+                    
+                    <div class="device-selector-control">
+                        <select id="deviceSelector">
+                            <option value="">-- 请选择设备 --</option>
+                        </select>
+                        <button class="button small" id="refreshDevicesBtn" disabled>
+                            <i class="fas fa-sync"></i> 刷新
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- 电机控制区域 -->
+                <div class="section">
+                    <h2 class="section-title"><i class="fas fa-sliders-h"></i> 电机控制</h2>
+                    
+                    <div class="control-row">
+                        <!-- 左侧控制列 -->
+                        <div class="control-column left-controls">
+                            <!-- 管理设备ID -->
+                            <div class="control-group">
+                                <label>管理设备ID</label>
+                                <div class="id-management-single-row">
+                                    <div class="id-input-pair">
+                                        <div class="id-input-group">
+                                            <label for="currentId">当前ID</label>
+                                            <input type="number" id="currentId" value="1" min="1" max="252">
+                                        </div>
+                                        <div class="id-input-group">
+                                            <label for="newId">新ID</label>
+                                            <input type="number" id="newId" value="1" min="1" max="252">
+                                        </div>
+                                    </div>
+                                    <button class="button" id="changeIdBtn" disabled><i class="fas fa-id-card"></i> 更改ID</button>
+                                </div>
+                            </div>
+                            
+                            <!-- 波特率设置 -->
+                            <div class="control-group">
+                                <label for="baudrateSelect">波特率设置</label>
+                                <div class="baudrate-control">
+                                    <select id="baudrateSelect">
+                                        <option value="0">0</option>
+                                        <option value="1">1</option>
+                                        <option value="2">2</option>
+                                        <option value="3">3</option>
+                                        <option value="4">4</option>
+                                    </select>
+                                    <button class="button secondary" id="readBaudrateBtn" disabled><i class="fas fa-sync"></i> 读取</button>
+                                    <button class="button success" id="setBaudrateBtn" disabled><i class="fas fa-check"></i> 设置</button>
+                                </div>
+                            </div>
+                
+                            <!-- 读取寄存器 -->
+                            <div class="control-group">
+                                <label>读取寄存器</label>
+                                <div class="register-control-compact">
+                                    <div class="register-inputs-compact">
+                                        <div class="register-input-group-compact">
+                                            <label for="regAddress">寄存器地址</label>
+                                            <input type="number" id="regAddress" value="0" min="0" max="65535" placeholder="地址">
+                                        </div>
+                                        <div class="register-input-group-compact">
+                                            <label for="regLength">数据长度</label>
+                                            <select id="regLength">
+                                                <option value="1">1 字节</option>
+                                                <option value="2">2 字节</option>
+                                                <option value="4" selected>4 字节</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="register-buttons-compact">
+                                        <button class="button secondary" id="readRegisterBtn" disabled>
+                                            <i class="fas fa-sync"></i> 读取
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- 设置寄存器 -->
+                            <div class="control-group">
+                                <label>设置寄存器</label>
+                                <div class="register-control-compact">
+                                    <div class="register-inputs-compact">
+                                        <div class="register-input-group-compact">
+                                            <label for="regValue">写入值</label>
+                                            <input type="number" id="regValue" value="0" placeholder="值">
+                                        </div>
+                                        <div class="register-input-group-compact">
+                                            <label for="regLength">数据长度</label>
+                                            <select id="regLength">
+                                                <option value="1">1 字节</option>
+                                                <option value="2">2 字节</option>
+                                                <option value="4" selected>4 字节</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="register-buttons-compact">
+                                        <button class="button success" id="writeRegisterBtn" disabled>
+                                            <i class="fas fa-edit"></i> 设置
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                
+                            <!-- 设备管理 -->
+                            <div class="control-group">
+                                <label>设备管理</label>
+                                <div class="device-management">
+                                    <button class="button warning" id="rebootBtn" disabled><i class="fas fa-redo"></i> 重启设备</button>
+                                    <button class="button danger" id="resetBtn" disabled><i class="fas fa-undo"></i> 恢复出厂</button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 右侧控制列 -->
+                        <div class="control-column right-controls">
+                            <!-- 扭矩控制 -->
+                            <div class="control-group">
+                                <label>扭矩控制</label>
+                                <div class="torque-button-group">
+                                    <button class="button success" id="enableTorqueBtn" disabled><i class="fas fa-power-off"></i> 启用扭矩</button>
+                                    <button class="button danger" id="disableTorqueBtn" disabled><i class="fas fa-ban"></i> 禁用扭矩</button>
+                                </div>
+                            </div>
+                            
+                            <!-- 控制模式 -->
+                            <div class="control-group">
+                                <label for="controlMode">控制模式</label>
+                                <div class="control-mode">
+                                    <select id="controlMode">
+                                        <option value="0">0 - 电流</option>
+                                        <option value="1">1 - 速度</option>
+                                        <option value="3">3 - 位置</option>
+                                        <option value="6">6 - MIT</option>
+                                    </select>
+                                    <button class="button secondary" id="readControlModeBtn" disabled><i class="fas fa-sync"></i> 读取</button>
+                                    <button class="button success" id="setControlModeBtn" disabled><i class="fas fa-check"></i> 设置</button>
+                                </div>
+                            </div>
+                            
+                            <!-- 位置控制 -->
+                            <div class="control-group">
+                                <label for="positionInput">位置控制</label>
+                                <div class="position-control">
+                                    <input type="number" id="positionInput" value="1000">
+                                    <button class="button secondary" id="readPositionBtn" disabled><i class="fas fa-sync"></i> 读取</button>
+                                    <button class="button success" id="setPositionBtn" disabled><i class="fas fa-check"></i> 设置</button>
+                                </div>
+                            </div>
+                            
+                            <!-- 速度控制 -->
+                            <div class="control-group">
+                                <label for="velocityInput">速度控制</label>
+                                <div class="velocity-control">
+                                    <input type="number" id="velocityInput" value="100">
+                                    <button class="button secondary" id="readVelocityBtn" disabled><i class="fas fa-sync"></i> 读取</button>
+                                    <button class="button success" id="setVelocityBtn" disabled><i class="fas fa-check"></i> 设置</button>
+                                </div>
+                            </div>
+                            
+                            <!-- 电流控制 -->
+                            <div class="control-group">
+                                <label for="currentInput">电流控制 (0.01A)</label>
+                                <div class="current-control">
+                                    <input type="number" id="currentInput" value="100" min="-2080" max="2080" step="10">
+                                    <button class="button secondary" id="readCurrentBtn" disabled>
+                                        <i class="fas fa-sync"></i> 读取
+                                    </button>
+                                    <button class="button success" id="setCurrentBtn" disabled>
+                                        <i class="fas fa-bolt"></i> 设置
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                
+                <!-- 通信监控区域 -->
+                <div class="section">
+                    <div class="monitor-header">
+                        <h2 class="section-title"><i class="fas fa-terminal"></i> 通信监控</h2>
+                        <button class="button secondary small" id="clearMonitorBtn"><i class="fas fa-trash"></i> 清除日志</button>
+                    </div>
+                    <div class="monitor-output" id="monitorOutput">
+                        <div class="log-item">
+                            <span class="log-time">[系统]</span>
+                            <span class="log-info">SIAR伺服电机控制系统已加载</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
